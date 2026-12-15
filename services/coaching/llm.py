@@ -7,7 +7,8 @@ class LLMCoach:
         self.history = []
         self.system_prompt = PROMPT
 
-    def give_feedback(self, event, issue):
+    def give_feedback(self, event, issue=None):
+
         prompt = f"Event: {event}"
 
         if issue:
@@ -19,14 +20,30 @@ class LLMCoach:
             {"role": "user", "content": prompt}
         ]
 
-        response = self.client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
-            messages=messages,
-            temperature=0.4,
-        )
+        try:
+            response = self.client.chat.completions.create(
+                model="openai/gpt-oss-120b",
+                messages=messages,
+                temperature=0.4,
+            )
 
-        text = response.choices[0].message.content.strip()
-        self.history.append({"role": "assistant", "content": text})
+            feedback = response.choices[0].message.content.strip()
 
-        return text
-    
+            # Save both user input and AI response
+            self.history.append(
+                {"role": "user", "content": prompt}
+            )
+
+            self.history.append(
+                {"role": "assistant", "content": feedback}
+            )
+
+            return feedback
+
+        except Exception as e:
+            print(f"Groq API Error: {e}")
+
+            return (
+                "Keep going! Maintain proper form "
+                "and focus on controlled movements."
+            )
